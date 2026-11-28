@@ -1,8 +1,8 @@
-# 🔍 Null Preserver Filter
+# Null Preserver Filter
 
 A powerful multi-select filter visualization for Google Looker Studio that automatically preserves null values in filtering while keeping them completely hidden from users.
 
-## ✨ Key Features
+## Key Features
 
 - **Automatic Null Preservation**: Always includes null values in filtering without showing them in the UI
 - **Multi-Select Interface**: Clean checkbox interface for easy value selection
@@ -11,7 +11,7 @@ A powerful multi-select filter visualization for Google Looker Studio that autom
 - **Responsive Design**: Works seamlessly across different screen sizes
 - **Accessibility First**: Full keyboard navigation and screen reader support
 
-## 🔧 How It Works
+## How It Works
 
 The visualization uses a **sentinel string approach** to handle null values. Your data should map SQL nulls to the string `"__NULL__"` upstream. This sentinel string will never be displayed to users but will always be included in filter operations.
 
@@ -21,7 +21,7 @@ The visualization uses a **sentinel string approach** to handle null values. You
 - **Null Handling**: SQL nulls must be converted to `"__NULL__"` string
 - **Output**: Filter selections that always include `"__NULL__"` plus user selections
 
-## 📊 Usage in Looker Studio
+## Usage in Looker Studio
 
 1. In your Looker Studio report, go to **Add a chart**
 2. Select **Community visualizations**
@@ -30,7 +30,7 @@ The visualization uses a **sentinel string approach** to handle null values. You
 5. Bind your dimension to the `dimID` field
 6. Configure search and select all options as needed
 
-## 📝 SQL Examples
+## SQL Examples
 
 ### BigQuery
 ```sql
@@ -64,14 +64,14 @@ GROUP BY category_nullsafe
 IFNULL(category, "__NULL__")
 ```
 
-## ⚙️ Configuration Options
+## Configuration Options
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `showSearch` | Boolean | `true` | Enable/disable the search functionality |
 | `selectAll` | Boolean | `true` | Enable/disable the select all option |
 
-## 🚀 Deployment
+## Deployment
 
 ### GitHub Pages Setup
 
@@ -108,7 +108,7 @@ looker-null-preserver-filter/
 └── README.md              # This file
 ```
 
-## 🔄 Updates & Cache Busting
+## Updates & Cache Busting
 
 When updating the visualization, add a version parameter to the manifest URL to avoid caching issues:
 
@@ -116,7 +116,7 @@ When updating the visualization, add a version parameter to the manifest URL to 
 https://[username].github.io/[repo]/manifest.json?v=2024-01-15
 ```
 
-## 🐛 Troubleshooting
+## Troubleshooting
 
 ### Common Issues
 
@@ -135,7 +135,7 @@ https://[username].github.io/[repo]/manifest.json?v=2024-01-15
 - [ ] Data contains `"__NULL__"` sentinel for null values
 - [ ] No JavaScript errors in browser console
 
-## 📚 Technical Details
+## Technical Details
 
 - **Framework**: Vanilla JavaScript (no external dependencies)
 - **APIs**: Looker Studio Community Visualization APIs
@@ -143,14 +143,14 @@ https://[username].github.io/[repo]/manifest.json?v=2024-01-15
 - **Accessibility**: WCAG 2.1 AA compliant
 - **Performance**: Optimized for large datasets with efficient filtering
 
-## 🔒 Security & Best Practices
+## Security & Best Practices
 
 - **No External Dependencies**: All code is self-contained
 - **HTTPS Only**: GitHub Pages serves over HTTPS by default
 - **Content Security Policy**: No inline scripts or external resources
 - **Input Validation**: Defensive handling of malformed data
 
-## 🤝 Contributing
+## Contributing
 
 1. Fork the repository
 2. Create a feature branch
@@ -158,11 +158,11 @@ https://[username].github.io/[repo]/manifest.json?v=2024-01-15
 4. Test thoroughly in Looker Studio
 5. Submit a pull request
 
-## 📄 License
+## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
 - Google Looker Studio Community Visualization team
 - Contributors and users of this visualization
