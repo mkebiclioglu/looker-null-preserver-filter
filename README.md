@@ -1,173 +1,64 @@
-# Null Preserver Filter
+# Null Preserver Filter for Looker Studio
 
-A powerful multi-select filter visualization for Google Looker Studio that automatically preserves null values in filtering while keeping them completely hidden from users.
+Use this multi-select filter when a report needs to keep rows with a missing category. Viewers choose named categories in a dropdown. The filter silently includes the rows you marked as missing.
 
-## Key Features
+## Example
 
-- **Automatic Null Preservation**: Always includes null values in filtering without showing them in the UI
-- **Multi-Select Interface**: Clean checkbox interface for easy value selection
-- **Search Functionality**: Quickly find values in large datasets
-- **Select All Option**: Convenient bulk selection with smart state management
-- **Responsive Design**: Works seamlessly across different screen sizes
-- **Accessibility First**: Full keyboard navigation and screen reader support
+Suppose a report stores conversions by channel and total visits in a separate row. You want each channel’s share of **all visits**.
 
-## How It Works
+| Channel | Conversions | Visits |
+| --- | ---: | ---: |
+| Email | 12 | 0 |
+| Search | 8 | 0 |
+| NULL | 0 | 200 |
 
-The visualization uses a **sentinel string approach** to handle null values. Your data should map SQL nulls to the string `"__NULL__"` upstream. This sentinel string will never be displayed to users but will always be included in filter operations.
+Selecting Email alone would remove the row with 200 visits. This filter keeps it, so `SUM(Conversions) / SUM(Visits)` returns **6%**. Selecting both channels returns **10%**. Use a regular filter if the denominator should also change with the selected channel.
 
-### Data Contract
+## Prepare the dimension
 
-- **Input**: One TEXT dimension bound to `dimID`
-- **Null Handling**: SQL nulls must be converted to `"__NULL__"` string
-- **Output**: Filter selections that always include `"__NULL__"` plus user selections
+Convert missing values to the literal text `__NULL__` before the chart receives them. Choose a field where that string cannot be a real category. An empty string is a separate value.
 
-## Usage in Looker Studio
+For a SQL source, include a field like this in your query.
 
-1. In your Looker Studio report, go to **Add a chart**
-2. Select **Community visualizations**
-3. Click **Import from URL**
-4. Paste the manifest URL: `https://[username].github.io/[repo]/manifest.json`
-5. Bind your dimension to the `dimID` field
-6. Configure search and select all options as needed
-
-## SQL Examples
-
-### BigQuery
 ```sql
-SELECT 
-    IFNULL(category, "__NULL__") AS category_nullsafe,
-    COUNT(*) as count
-FROM your_table
-GROUP BY category_nullsafe
+SELECT
+  COALESCE(channel, '__NULL__') AS channel_filter,
+  conversions,
+  visits
+FROM traffic
 ```
 
-### Snowflake
-```sql
-SELECT 
-    COALESCE(category, '__NULL__') AS category_nullsafe,
-    COUNT(*) as count
-FROM your_table
-GROUP BY category_nullsafe
-```
+In Looker Studio, the equivalent calculated field for a text dimension is `IFNULL(channel, "__NULL__")`.
 
-### PostgreSQL
-```sql
-SELECT 
-    COALESCE(category, '__NULL__') AS category_nullsafe,
-    COUNT(*) as count
-FROM your_table
-GROUP BY category_nullsafe
-```
+## Add the visualization
 
-### Looker Studio Calculated Field
-```
-IFNULL(category, "__NULL__")
-```
+The [manifest](manifest.json) references assets in `gs://better-looker-filter-v10`. Use that path if the manifest is available there, or [host a copy](#host-a-copy) in your own bucket.
 
-## Configuration Options
+1. Edit the report and open **Community visualizations and components**. Choose **Explore more**, then **Build your own visualization**.
+2. Enter the Cloud Storage directory containing `manifest.json` as the manifest path. Submit and select **Null Preserver Filter**.
+3. Bind `channel_filter` to **Dimension to Filter**. The [configuration](viz-config.json) accepts one dimension. Enable filter interactions and use the same data source for the test chart.
+4. Select **Email** and check that the chart still shows 200 visits. The dropdown should show Email and Search only.
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `showSearch` | Boolean | `true` | Enable/disable the search functionality |
-| `selectAll` | Boolean | `true` | Enable/disable the select all option |
+[Google’s loading guide](https://developers.google.com/data-studio/visualization/load-viz) covers the report editor.
 
-## Deployment
+## Check the filter behavior
 
-### GitHub Pages Setup
+The [JavaScript bundle](nullPreserver-bundled.js) hides the marker in `getUniqueValues()` and adds it to every selection in `emitFilter()`. For the sample data, expect these results.
 
-1. **Create Repository**
-   ```bash
-   git init
-   git add .
-   git commit -m "Initial commit: Null Preserver Filter"
-   git branch -M main
-   git remote add origin https://github.com/[username]/[repo].git
-   git push -u origin main
-   ```
+| Visible selections | Values sent to the chart |
+| --- | --- |
+| Email | `Email`, `__NULL__` |
+| Email and Search | `Email`, `Search`, `__NULL__` |
+| None | `__NULL__` only |
 
-2. **Enable GitHub Pages**
-   - Go to repository Settings → Pages
-   - Source: Deploy from a branch
-   - Branch: main
-   - Folder: / (root)
-   - Click Save
+If missing rows disappear, inspect the calculated field in a table before applying the filter. Look for the exact marker, verify the dimension binding and check for other report filters that exclude it. If the marker appears as a choice, check its spelling and whitespace.
 
-3. **Verify Deployment**
-   - Your manifest will be accessible at: `https://[username].github.io/[repo]/manifest.json`
-   - Test the URL in a browser to ensure it returns valid JSON
+## Host a copy
 
-### File Structure
-```
-looker-null-preserver-filter/
-├── manifest.json          # Looker Studio configuration
-├── nullPreserver.js       # Main visualization logic
-├── styles.css             # Styling and responsive design
-├── index.html             # Landing page (optional)
-├── icon.png               # 16x16 icon (optional)
-├── logo.png               # 128x128 logo (optional)
-└── README.md              # This file
-```
-
-## Updates & Cache Busting
-
-When updating the visualization, add a version parameter to the manifest URL to avoid caching issues:
-
-```
-https://[username].github.io/[repo]/manifest.json?v=2024-01-15
-```
-
-## Troubleshooting
-
-### Common Issues
-
-| Problem | Solution |
-|---------|----------|
-| Visualization not loading | Ensure manifest URL is accessible and returns proper JSON |
-| Filter not working | Verify dimension is bound to `dimID` and contains `"__NULL__"` sentinel |
-| Styling issues | Check that all CSS and JS files are accessible from GitHub Pages URL |
-| Caching problems | Add version parameter to manifest URL |
-
-### Debug Checklist
-
-- [ ] Manifest URL returns valid JSON
-- [ ] All asset files (JS, CSS) are accessible
-- [ ] Dimension is properly bound to `dimID`
-- [ ] Data contains `"__NULL__"` sentinel for null values
-- [ ] No JavaScript errors in browser console
-
-## Technical Details
-
-- **Framework**: Vanilla JavaScript (no external dependencies)
-- **APIs**: Looker Studio Community Visualization APIs
-- **Browser Support**: Modern browsers with ES6+ support
-- **Accessibility**: WCAG 2.1 AA compliant
-- **Performance**: Optimized for large datasets with efficient filtering
-
-## Security & Best Practices
-
-- **No External Dependencies**: All code is self-contained
-- **HTTPS Only**: GitHub Pages serves over HTTPS by default
-- **Content Security Policy**: No inline scripts or external resources
-- **Input Validation**: Defensive handling of malformed data
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Test thoroughly in Looker Studio
-5. Submit a pull request
+1. Use a dedicated Cloud Storage location for the visualization assets. Copy [the bundle](nullPreserver-bundled.js), [configuration](viz-config.json) and [stylesheet](styles.css) there.
+2. Update the `resource` paths in [manifest.json](manifest.json) to match. Update the logo and icon URLs if you host those assets yourself.
+3. Upload the manifest next to the assets. Make the visualization files readable by the report’s users and verify the paths against [Google’s manifest reference](https://developers.google.com/data-studio/visualization/manifest-reference). Only upload visualization assets.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Acknowledgments
-
-- Google Looker Studio Community Visualization team
-- Contributors and users of this visualization
-- The open source community
-
----
-
-**Note**: This visualization is designed specifically for Looker Studio and requires the data to follow the sentinel string pattern for null values. Make sure your data pipeline converts SQL nulls to `"__NULL__"` before binding to this visualization.
+[MIT](LICENSE)
